@@ -1,0 +1,12 @@
+pypdf
+langchain-text-splitters
+langchain-chroma
+langchain-huggingface
+sentence-transformers
+langchain-groq
+python-dotenv
+fastapi
+uvicorn
+python-multipart
+pytest
+httpx

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DocuMind — Commercial AI Assistant</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style>
+        /* Smooth scrolling for mobile touch */
+        html, body { height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
+        #chat-box::-webkit-scrollbar { width: 4px; }
+        #chat-box::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    </style>
+</head>
+<body class="flex flex-col h-screen font-sans">
+
+    <!-- Top Navigation Bar (Mobile & Desktop Friendly) -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">D</div>
+            <div>
+                <h1 class="font-semibold text-base leading-tight">DocuMind AI</h1>
+                <p id="active-doc" class="text-xs text-slate-400">Ready • Default Knowledge Base</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="status-badge" class="text-xs px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">● Online</span>
+            <label for="pdf-upload" class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-xs font-medium px-3 py-2 rounded-lg">
+                + Upload PDF
+            </label>
+            <input type="file" id="pdf-upload" accept=".pdf" class="hidden" onchange="uploadPDF(event)">
+        </div>
+    </header>
+
+    <!-- Main Chat Area -->
+    <main id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div class="bg-slate-800/70 border border-slate-700/50 rounded-2xl p-4 max-w-[88%] text-sm leading-relaxed">
+            👋 Welcome to <strong>DocuMind</strong>! Upload a PDF using the button above or ask any question about your uploaded document.
+        </div>
+    </main>
+
+    <!-- Bottom Input Bar -->
+    <footer class="bg-slate-900 border-t border-slate-800 p-3 shrink-0">
+        <form id="chat-form" onsubmit="sendMessage(event)" class="flex items-center gap-2 max-w-4xl mx-auto">
+            <input type="text" id="user-input" placeholder="Ask anything about your PDF..." autocomplete="off"
+                class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500">
+            <button type="submit" id="send-btn"
+                class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white px-4 py-3 rounded-xl text-sm font-medium shrink-0">
+                Send
+            </button>
+        </form>
+    </footer>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const activeDocLabel = document.getElementById('active-doc');
+
+        function appendMessage(sender, text, sources = []) {
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+            const bubble = document.createElement('div');
+            bubble.className = sender === 'user'
+                ? 'bg-indigo-600 text-white rounded-2xl rounded-br-sm px-4 py-3 max-w-[85%] text-sm leading-relaxed'
+                : 'bg-slate-800 border border-slate-700 text-slate-100 rounded-2xl rounded-bl-sm p-4 max-w-[90%] text-sm leading-relaxed space-y-2';
+
+            bubble.innerHTML = `<div class="whitespace-pre-wrap">${text}</div>`;
+
+            if (sources.length > 0) {
+                const sourceTag = document.createElement('div');
+                sourceTag.className = 'pt-2 border-t border-slate-700/70 text-xs text-indigo-300';
+                sourceTag.innerText = `📄 Verified from ${sources.length} document sections`;
+                bubble.appendChild(sourceTag);
+            }
+
+            wrapper.appendChild(bubble);
+            chatBox.appendChild(wrapper);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return bubble;
+        }
+
+        async function uploadPDF(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const loadingBubble = appendMessage('ai', `⏳ Uploading & vectorizing "${file.name}"...`);
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const res = await fetch('/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+                if (res.ok) {
+                    loadingBubble.innerHTML = `✅ <strong>${data.filename}</strong> processed (${data.total_chunks} chunks indexed). You can now ask questions!`;
+                    activeDocLabel.innerText = `Active: ${data.filename}`;
+                } else {
+                    loadingBubble.innerHTML = `❌ Error: ${data.detail}`;
+                }
+            } catch (err) {
+                loadingBubble.innerHTML = `❌ Connection error while uploading.`;
+            }
+        }
+
+        async function sendMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('user-input');
+            const question = input.value.trim();
+            if (!question) return;
+
+            appendMessage('user', question);
+            input.value = '';
+            const thinkingBubble = appendMessage('ai', '💭 Thinking...');
+
+            try {
+                const res = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await res.json();
+                thinkingBubble.parentElement.remove();
+
+                if (res.ok) {
+                    appendMessage('ai', data.answer, data.sources);
+                } else {
+                    appendMessage('ai', `❌ Error: ${data.detail}`);
+                }
+            } catch (err) {
+                thinkingBubble.innerHTML = '❌ Server connection failed.';
+            }
+        }
+    </script>
+</body>
+</html>
