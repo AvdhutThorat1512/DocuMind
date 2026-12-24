@@ -1,8 +1,8 @@
 pypdf
 langchain-text-splitters
 langchain-chroma
-langchain-huggingface
-sentence-transformers
+fastembed 
+langchain-community
 langchain-groq
 python-dotenv
 fastapi

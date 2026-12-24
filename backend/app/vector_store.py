@@ -1,8 +1,8 @@
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
 from langchain_chroma import Chroma
 
-# 1. Initialize the local embedding model (Converts text into numbers/vectors)
-embedding_model = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2")
+# Lightweight ONNX embedding model (~50MB RAM instead of 600MB PyTorch)
+embedding_model = FastEmbedEmbeddings(model_name="BAAI/bge-small-en-v1.5")
 
 # Directory where the Chroma vector database will be saved locally
 DB_DIRECTORY = "./chroma_db"

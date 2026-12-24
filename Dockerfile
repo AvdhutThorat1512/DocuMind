@@ -8,8 +8,8 @@ WORKDIR /app
 COPY backend/requirements.txt .
 
 # 4. Install dependencies (CPU-only PyTorch keeps image size small & fast for AWS)
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && \
-    pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
+
 
 # 5. Copy backend and frontend folders into the container
 COPY backend/ ./backend/
