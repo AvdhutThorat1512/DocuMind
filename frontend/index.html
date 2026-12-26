@@ -198,10 +198,10 @@
                     loadThread(currentThreadId);
                 } else {
                     renderBubble('ai', `❌ Error: ${data.detail}`);
-                }
-                
-                } catch (err) {
-loadingBubble.innerHTML = ❌ Connection error while uploading.;
+            
+            }
+} catch (err) {
+loadingBubble.innerHTML = <div class="whitespace-pre-wrap">❌ Connection error while uploading.</div>;
 }
 event.target.value = '';
 }
@@ -235,7 +235,7 @@ renderBubble('ai', data.answer, data.sources);
 renderBubble('ai', ❌ Error: ${data.detail});
 }
 } catch (err) {
-thinkingBubble.innerHTML = '❌ Server connection failed.';
+thinkingBubble.innerHTML = <div class="whitespace-pre-wrap">❌ Server connection failed.</div>;
 }
 }
 if (threads.length === 0) {
@@ -243,3 +243,5 @@ createNewThread();
 } else {
 loadThread(threads[0].id);
 }
+
+
