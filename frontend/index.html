@@ -4,152 +4,58 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>DocuMind — Commercial AI Assistant</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://tailwindcss.com"></script>
     <style>
+        /* Smooth scrolling for mobile touch */
         html, body { height: 100%; overflow: hidden; background-color: #0f172a; color: #f8fafc; }
-        ::-webkit-scrollbar { width: 4px; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        #chat-box::-webkit-scrollbar { width: 4px; }
+        #chat-box::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
     </style>
 </head>
-<body class="flex h-screen font-sans select-none sm:select-auto">
+<body class="flex flex-col h-screen font-sans">
 
-    <!-- Mobile Backdrop Overlay -->
-    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-20 hidden md:hidden"></div>
+    <!-- Top Navigation Bar (Mobile & Desktop Friendly) -->
+    <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white">D</div>
+            <div>
+                <h1 class="font-semibold text-base leading-tight">DocuMind AI</h1>
+                <p id="active-doc" class="text-xs text-slate-400">Ready • Default Knowledge Base</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="status-badge" class="text-xs px-2 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">● Online</span>
+            <label for="pdf-upload" class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-xs font-medium px-3 py-2 rounded-lg">
+                + Upload PDF
+            </label>
+            <input type="file" id="pdf-upload" accept=".pdf" class="hidden" onchange="uploadPDF(event)">
+        </div>
+    </header>
 
-    <!-- Left Sidebar: New Chat & Thread History -->
-    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-72 bg-slate-950 border-r border-slate-800 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-in-out">
-        <div class="p-3 border-b border-slate-800 flex items-center justify-between">
-            <button onclick="createNewThread()" class="flex-1 flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white text-sm font-medium py-2.5 px-4 rounded-xl">
-                <span>+</span> New Chat
+    <!-- Main Chat Area -->
+    <main id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-4">
+        <div class="bg-slate-800/70 border border-slate-700/50 rounded-2xl p-4 max-w-[88%] text-sm leading-relaxed">
+            👋 Welcome to <strong>DocuMind</strong>! Upload a PDF using the button above or ask any question about your uploaded document.
+        </div>
+    </main>
+
+    <!-- Bottom Input Bar -->
+    <footer class="bg-slate-900 border-t border-slate-800 p-3 shrink-0">
+        <form id="chat-form" onsubmit="sendMessage(event)" class="flex items-center gap-2 max-w-4xl mx-auto">
+            <input type="text" id="user-input" placeholder="Ask anything about your PDF..." autocomplete="off"
+                class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500">
+            <button type="submit" id="send-btn"
+                class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white px-4 py-3 rounded-xl text-sm font-medium shrink-0">
+                Send
             </button>
-            <button onclick="toggleSidebar()" class="md:hidden ml-2 p-2 text-slate-400 hover:text-white">✕</button>
-        </div>
-
-        <div class="px-3 pt-3 pb-1 text-xs font-semibold text-slate-500 uppercase tracking-wider">Recent Chats</div>
-        <div id="thread-list" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-
-        <div class="p-3 border-t border-slate-800 text-xs text-slate-500 flex items-center justify-between">
-            <span>DocuMind SaaS v2.0</span>
-            <span class="text-emerald-400">● CI/CD Active</span>
-        </div>
-    </aside>
-
-    <!-- Main Chat Workspace -->
-    <div class="flex-1 flex flex-col h-screen min-w-0">
-        <!-- Top Header -->
-        <header class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-3 flex items-center justify-between shrink-0">
-            <div class="flex items-center gap-2.5 min-w-0">
-                <button onclick="toggleSidebar()" class="md:hidden p-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700">☰</button>
-                <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center font-bold text-white shrink-0">D</div>
-                <div class="truncate">
-                    <h1 id="header-title" class="font-semibold text-sm sm:text-base truncate">New Chat</h1>
-                    <p id="active-doc" class="text-xs text-slate-400 truncate">No PDF attached yet</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-                <label for="pdf-upload" class="cursor-pointer bg-slate-800 hover:bg-slate-700 border border-slate-700 active:scale-95 transition text-indigo-300 text-xs font-medium px-3 py-2 rounded-lg">
-                    📄 Upload PDF
-                </label>
-                <input type="file" id="pdf-upload" accept=".pdf" class="hidden" onchange="uploadPDF(event)">
-            </div>
-        </header>
-
-        <!-- Messages Container -->
-        <main id="chat-box" class="flex-1 overflow-y-auto p-4 space-y-4"></main>
-
-        <!-- Bottom Input Bar -->
-        <footer class="bg-slate-900 border-t border-slate-800 p-3 shrink-0">
-            <form id="chat-form" onsubmit="sendMessage(event)" class="flex items-center gap-2 max-w-4xl mx-auto">
-                <input type="text" id="user-input" placeholder="Ask anything about your document..." autocomplete="off"
-                    class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-indigo-500">
-                <button type="submit" id="send-btn"
-                    class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 transition text-white px-4 py-3 rounded-xl text-sm font-medium shrink-0">
-                    Send
-                </button>
-            </form>
-        </footer>
-    </div>
+        </form>
+    </footer>
 
     <script>
-        let threads = JSON.parse(localStorage.getItem('documind_threads')) || [];
-        let currentThreadId = null;
+        const chatBox = document.getElementById('chat-box');
+        const activeDocLabel = document.getElementById('active-doc');
 
-        function saveThreads() {
-            localStorage.setItem('documind_threads', JSON.stringify(threads));
-            renderThreadList();
-        }
-
-        function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('-translate-x-full');
-            document.getElementById('sidebar-backdrop').classList.toggle('hidden');
-        }
-
-        function createNewThread() {
-            const newThread = {
-                id: Date.now().toString(),
-                title: 'New Chat',
-                docName: 'No PDF attached yet',
-                messages: [
-                    { sender: 'ai', text: '👋 Started a new thread! Upload a PDF document above and ask your questions.', sources: [] }
-                ]
-            };
-            threads.unshift(newThread);
-            currentThreadId = newThread.id;
-            saveThreads();
-            loadThread(currentThreadId);
-            if (window.innerWidth < 768) toggleSidebar();
-        }
-
-        function deleteThread(event, id) {
-            event.stopPropagation();
-            threads = threads.filter(t => t.id !== id);
-            if (threads.length === 0) {
-                createNewThread();
-            } else {
-                if (currentThreadId === id) currentThreadId = threads[0].id;
-                saveThreads();
-                loadThread(currentThreadId);
-            }
-        }
-
-        function renderThreadList() {
-            const list = document.getElementById('thread-list');
-            list.innerHTML = '';
-            threads.forEach(thread => {
-                const isActive = thread.id === currentThreadId;
-                const item = document.createElement('div');
-                item.onclick = () => {
-                    loadThread(thread.id);
-                    if (window.innerWidth < 768) toggleSidebar();
-                };
-                item.className = `group flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer text-sm transition ${
-                    isActive ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-900 hover:text-slate-200'
-                }`;
-                item.innerHTML = `
-                    <div class="truncate pr-2">💬 ${thread.title}</div>
-                    <button onclick="deleteThread(event, '${thread.id}')" class="opacity-60 hover:opacity-100 text-slate-400 hover:text-red-400 text-xs px-1" title="Delete chat">🗑️</button>
-                `;
-                list.appendChild(item);
-            });
-        }
-
-        function loadThread(id) {
-            currentThreadId = id;
-            const thread = threads.find(t => t.id === id);
-            if (!thread) return;
-
-            document.getElementById('header-title').innerText = thread.title;
-            document.getElementById('active-doc').innerText = thread.docName;
-
-            const chatBox = document.getElementById('chat-box');
-            chatBox.innerHTML = '';
-            thread.messages.forEach(msg => renderBubble(msg.sender, msg.text, msg.sources));
-            renderThreadList();
-        }
-
-        function renderBubble(sender, text, sources = []) {
-            const chatBox = document.getElementById('chat-box');
+        function appendMessage(sender, text, sources = []) {
             const wrapper = document.createElement('div');
             wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
 
@@ -160,7 +66,7 @@
 
             bubble.innerHTML = `<div class="whitespace-pre-wrap">${text}</div>`;
 
-            if (sources && sources.length > 0) {
+            if (sources.length > 0) {
                 const sourceTag = document.createElement('div');
                 sourceTag.className = 'pt-2 border-t border-slate-700/70 text-xs text-indigo-300';
                 sourceTag.innerText = `📄 Verified from ${sources.length} document sections`;
@@ -177,71 +83,52 @@
             const file = event.target.files[0];
             if (!file) return;
 
-            const thread = threads.find(t => t.id === currentThreadId);
-            const loadingBubble = renderBubble('ai', `⏳ Uploading & indexing "${file.name}"...`);
-
+            const loadingBubble = appendMessage('ai', `⏳ Uploading & vectorizing "${file.name}"...`);
             const formData = new FormData();
             formData.append('file', file);
 
             try {
                 const res = await fetch('/upload', { method: 'POST', body: formData });
                 const data = await res.json();
-                loadingBubble.parentElement.remove();
+                if (res.ok) {
+                    loadingBubble.innerHTML = `✅ <strong>${data.filename}</strong> processed (${data.total_chunks} chunks indexed). You can now ask questions!`;
+                    activeDocLabel.innerText = `Active: ${data.filename}`;
+                } else {
+                    loadingBubble.innerHTML = `❌ Error: ${data.detail}`;
+                }
+            } catch (err) {
+                loadingBubble.innerHTML = `❌ Connection error while uploading.`;
+            }
+        }
+
+        async function sendMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('user-input');
+            const question = input.value.trim();
+            if (!question) return;
+
+            appendMessage('user', question);
+            input.value = '';
+            const thinkingBubble = appendMessage('ai', '💭 Thinking...');
+
+            try {
+                const res = await fetch('/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question })
+                });
+                const data = await res.json();
+                thinkingBubble.parentElement.remove();
 
                 if (res.ok) {
-                    const successMsg = `✅ <strong>${data.filename}</strong> is ready (${data.total_chunks} sections indexed). Ask your questions!`;
-                    thread.docName = `Active: ${data.filename}`;
-                    if (thread.title === 'New Chat') thread.title = file.name.replace('.pdf', '');
-
-                    thread.messages.push({ sender: 'ai', text: successMsg, sources: [] });
-                    saveThreads();
-                    loadThread(currentThreadId);
+                    appendMessage('ai', data.answer, data.sources);
                 } else {
-                    renderBubble('ai', `❌ Error: ${data.detail}`);
-            
+                    appendMessage('ai', `❌ Error: ${data.detail}`);
+                }
+            } catch (err) {
+                thinkingBubble.innerHTML = '❌ Server connection failed.';
             }
-} catch (err) {
-loadingBubble.innerHTML = <div class="whitespace-pre-wrap">❌ Connection error while uploading.</div>;
-}
-event.target.value = '';
-}
-async function sendMessage(event) {
-event.preventDefault();
-const input = document.getElementById('user-input');
-const question = input.value.trim();
-if (!question) return;
-const thread = threads.find(t => t.id === currentThreadId);
-if (thread.title === 'New Chat') {
-thread.title = question.length > 28 ? question.substring(0, 28) + '...' : question;
-}
-thread.messages.push({ sender: 'user', text: question, sources: [] });
-saveThreads();
-renderBubble('user', question);
-input.value = '';
-const thinkingBubble = renderBubble('ai', '💭 Searching document & thinking...');
-try {
-const res = await fetch('/ask', {
-method: 'POST',
-headers: { 'Content-Type': 'application/json' },
-body: JSON.stringify({ question })
-});
-const data = await res.json();
-thinkingBubble.parentElement.remove();
-if (res.ok) {
-thread.messages.push({ sender: 'ai', text: data.answer, sources: data.sources });
-saveThreads();
-renderBubble('ai', data.answer, data.sources);
-} else {
-renderBubble('ai', ❌ Error: ${data.detail});
-}
-} catch (err) {
-thinkingBubble.innerHTML = <div class="whitespace-pre-wrap">❌ Server connection failed.</div>;
-}
-}
-if (threads.length === 0) {
-createNewThread();
-} else {
-loadThread(threads[0].id);
-}
-
-
+        }
+    </script>
+</body>
+</html>
